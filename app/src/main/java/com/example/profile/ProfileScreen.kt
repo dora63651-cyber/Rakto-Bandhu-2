@@ -1,0 +1,388 @@
+package com.example.profile
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.data.BangladeshLocations
+import com.example.data.UserEntity
+import com.example.domain.*
+import com.example.ui.components.*
+import com.example.ui.theme.*
+import com.example.utils.isValidPhone
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileScreen(
+    currentUser: UserEntity,
+    darkMode: Boolean,
+    onToggleLanguage: () -> Unit,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onSaveProfile: (UserEntity) -> Unit,
+    onOpenAdminPanel: () -> Unit,
+    onOpenSuperAdminPanel: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val lang = LocalAppLanguage.current
+    val semantic = LocalSemanticColors.current
+    val context = LocalContext.current
+    val scroll = rememberScrollState()
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    val role = UserRole.fromNameSafe(currentUser.role)
+    val isAdmin = SecurityConfig.isAdminOrAbove(role, currentUser.uid)
+    val isSuperAdmin = SecurityConfig.isSuperAdmin(currentUser.uid)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        tr(lang, "প্রোফাইল", "Profile"),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                },
+                actions = {
+                    LanguageToggleChip(onToggle = onToggleLanguage, modifier = Modifier.padding(end = 12.dp))
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(scroll)
+                .padding(16.dp)
+        ) {
+            // Identity header card
+            RaktBondhuCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        if (currentUser.photoUri.isNotBlank()) {
+                            AsyncImage(
+                                model = currentUser.photoUri,
+                                contentDescription = currentUser.fullName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(currentUser.fullName, style = MaterialTheme.typography.titleLarge)
+                        Text(currentUser.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusPill(
+                                label = currentUser.bloodGroup,
+                                textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                backgroundColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                            StatusPill(
+                                label = if (isSuperAdmin) UserRole.SUPER_ADMIN.label(lang.isBangla) else role.label(lang.isBangla),
+                                textColor = if (isSuperAdmin || isAdmin) semantic.info else semantic.success,
+                                backgroundColor = if (isSuperAdmin || isAdmin) semantic.infoBg else semantic.successBg
+                            )
+                        }
+                    }
+                    IconButton(onClick = { showEditDialog = true }, modifier = Modifier.testTag("edit_profile_btn")) {
+                        Icon(Icons.Outlined.Edit, contentDescription = tr(lang, "সম্পাদনা", "Edit"))
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                        Text(
+                            "${tr(lang, "এলাকা", "Location")}: ${currentUser.district.substringBefore(" (")} • ${currentUser.upazila}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (currentUser.address.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.Home, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            Text(
+                                "${tr(lang, "ঠিকানা", "Address")}: ${currentUser.address}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    if (currentUser.email.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.Email, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            Text(
+                                "${tr(lang, "ইমেইল", "Email")}: ${currentUser.email}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.VolunteerActivism, contentDescription = null, tint = semantic.success, modifier = Modifier.size(16.dp))
+                        Text(
+                            "${tr(lang, "রক্তদানের প্রস্তুতি", "Availability")}: ${DonorAvailability.fromNameSafe(currentUser.availability).label(lang.isBangla)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+
+            // Preferences Card
+            RaktBondhuCard {
+                Text(tr(lang, "অ্যাপ সেটিংস", "App Settings"), style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr(lang, "ডার্ক মোড", "Dark mode"), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = darkMode, onCheckedChange = onToggleDarkMode)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr(lang, "ভাষা (বর্তমান: ${lang.label})", "Language (${lang.label})"), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = onToggleLanguage) {
+                        Text(tr(lang, "English করুন", "বাংলা করুন"))
+                    }
+                }
+            }
+
+            // Admin & Super Admin Access (Role-gated strictly by SecurityConfig)
+            if (isAdmin) {
+                RaktBondhuCard(onClick = onOpenAdminPanel, modifier = Modifier.testTag("open_admin_panel_card")) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null, tint = semantic.info)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(tr(lang, "অ্যাডমিন প্যানেল", "Admin Panel"), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                tr(lang, "ব্যবহারকারী, দাতা, অনুরোধ, অনুদান ও যাচাই ব্যবস্থাপনা", "Manage donors, requests, verifications, and notices"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = null)
+                    }
+                }
+            }
+            if (isSuperAdmin) {
+                RaktBondhuCard(onClick = onOpenSuperAdminPanel, modifier = Modifier.testTag("open_super_admin_card")) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(tr(lang, "সুপার অ্যাডমিন কন্ট্রোল", "Super Admin Control"), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                tr(lang, "অ্যাডমিন ভূমিকা, সিস্টেম সেটিং ও অডিট লগ", "Roles, system settings, and audit logs"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = null)
+                    }
+                }
+            }
+
+            LocalModeNoticeBanner()
+
+            // UID info with one-tap copy for Super Admin setup transparency
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(tr(lang, "অ্যাকাউন্ট নিরাপত্তা তথ্য", "Account Security Info"), style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "UID: ${currentUser.uid}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Super Admin: ${SecurityConfig.SUPER_ADMIN_UID}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("RaktBondhu UID", currentUser.uid))
+                            Toast.makeText(
+                                context,
+                                tr(lang, "UID কপি হয়েছে!", "UID copied!"),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier.testTag("copy_uid_btn")
+                    ) {
+                        Icon(
+                            Icons.Outlined.ContentCopy,
+                            contentDescription = tr(lang, "UID কপি করুন", "Copy UID"),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = onSignOut,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("sign_out_btn")
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(tr(lang, "লগআউট করুন", "Sign Out"))
+            }
+        }
+    }
+
+    if (showEditDialog) {
+        var name by remember { mutableStateOf(currentUser.fullName) }
+        var phone by remember { mutableStateOf(currentUser.phone) }
+        var email by remember { mutableStateOf(currentUser.email) }
+        var bloodGroup by remember { mutableStateOf(currentUser.bloodGroup) }
+        var district by remember { mutableStateOf(currentUser.district.ifBlank { BangladeshLocations.districts.first() }) }
+        var upazila by remember { mutableStateOf(currentUser.upazila) }
+        var address by remember { mutableStateOf(currentUser.address) }
+        var dob by remember { mutableStateOf(currentUser.dateOfBirth) }
+        var availability by remember { mutableStateOf(currentUser.availability) }
+        var photoUri by remember { mutableStateOf(currentUser.photoUri) }
+
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) photoUri = uri.toString()
+        }
+
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text(tr(lang, "প্রোফাইল হালনাগাদ", "Update Profile")) },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    TextButton(onClick = {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) {
+                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr(lang, "ছবি পরিবর্তন করুন", "Choose profile photo"))
+                    }
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr(lang, "নাম *", "Full name *")) }, singleLine = true)
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(tr(lang, "ফোন *", "Phone *")) }, singleLine = true)
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(tr(lang, "ইমেইল", "Email")) }, singleLine = true)
+                    DropdownPickerField(
+                        label = tr(lang, "রক্তের গ্রুপ", "Blood group"),
+                        selectedValue = bloodGroup,
+                        options = BloodGroup.entries.map { it.code },
+                        onOptionSelected = { bloodGroup = it }
+                    )
+                    DropdownPickerField(
+                        label = tr(lang, "জেলা", "District"),
+                        selectedValue = district,
+                        options = BangladeshLocations.districts,
+                        onOptionSelected = {
+                            district = it
+                            upazila = BangladeshLocations.upazilasFor(it).firstOrNull().orEmpty()
+                        }
+                    )
+                    DropdownPickerField(
+                        label = tr(lang, "উপজেলা", "Upazila"),
+                        selectedValue = upazila,
+                        options = BangladeshLocations.upazilasFor(district),
+                        onOptionSelected = { upazila = it }
+                    )
+                    OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(tr(lang, "ঠিকানা", "Address")) }, singleLine = true)
+                    OutlinedTextField(value = dob, onValueChange = { dob = it }, label = { Text(tr(lang, "জন্ম তারিখ", "Date of birth")) }, singleLine = true)
+                    DropdownPickerField(
+                        label = tr(lang, "প্রস্তুতি", "Availability"),
+                        selectedValue = availability,
+                        options = DonorAvailability.entries.map { it.name },
+                        optionLabel = { DonorAvailability.fromNameSafe(it).label(lang.isBangla) },
+                        onOptionSelected = { availability = it }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (name.trim().length >= 2 && isValidPhone(phone)) {
+                        onSaveProfile(
+                            currentUser.copy(
+                                fullName = name.trim(),
+                                phone = phone.trim(),
+                                email = email.trim(),
+                                bloodGroup = bloodGroup,
+                                district = district,
+                                upazila = upazila,
+                                address = address.trim(),
+                                dateOfBirth = dob.trim(),
+                                availability = availability,
+                                photoUri = photoUri
+                            )
+                        )
+                        showEditDialog = false
+                    }
+                }) { Text(tr(lang, "সংরক্ষণ", "Save")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) { Text(tr(lang, "বাতিল", "Cancel")) }
+            }
+        )
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RaktBondhu",
+  "description": "Blood donation and humanitarian platform connecting donors, patients, volunteers, and community activities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

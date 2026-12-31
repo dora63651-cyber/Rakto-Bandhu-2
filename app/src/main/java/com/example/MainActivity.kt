@@ -1,0 +1,148 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.AuthScreen
+import com.example.auth.CompleteProfileScreen
+import com.example.auth.performFirebaseSignOut
+import com.example.di.AppContainer
+import com.example.domain.LocalAppLanguage
+import com.example.domain.MainViewModel
+import com.example.navigation.RaktBondhuMainShell
+import com.example.ui.theme.RaktBondhuTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val container = AppContainer(applicationContext)
+
+        setContent {
+            val language by container.preferences.languageFlow.collectAsStateWithLifecycle(
+                initialValue = com.example.domain.AppLanguage.BANGLA
+            )
+            val darkMode by container.preferences.darkModeFlow.collectAsStateWithLifecycle(
+                initialValue = false
+            )
+            var firebaseUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+            DisposableEffect(Unit) {
+                val listener = FirebaseAuth.AuthStateListener { auth ->
+                    firebaseUser = auth.currentUser
+                }
+                Firebase.auth.addAuthStateListener(listener)
+                onDispose { Firebase.auth.removeAuthStateListener(listener) }
+            }
+
+            CompositionLocalProvider(LocalAppLanguage provides language) {
+                RaktBondhuTheme(darkTheme = darkMode, isBangla = language.isBangla) {
+                    val activeAuthUser = firebaseUser
+                    if (activeAuthUser == null) {
+                        val scope = rememberCoroutineScope()
+                        AuthScreen(
+                            onToggleLanguage = {
+                                scope.launchLanguageToggle(container, language)
+                            },
+                            onAuthSuccess = {
+                                firebaseUser = Firebase.auth.currentUser
+                            }
+                        )
+                    } else {
+                        val uid = activeAuthUser.uid
+                        key(uid) {
+                            val context = LocalContext.current
+                            val scope = rememberCoroutineScope()
+                            val credentialManager = remember { CredentialManager.create(context) }
+                            val viewModel: MainViewModel = viewModel(
+                                key = uid,
+                                factory = viewModelFactory {
+                                    initializer { MainViewModel(container.repository, uid) }
+                                }
+                            )
+                            val profileLoaded by viewModel.profileLoaded.collectAsStateWithLifecycle()
+                            val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+                            val appMessage by viewModel.message.collectAsStateWithLifecycle()
+                            val snackbarHostState = remember { SnackbarHostState() }
+
+                            LaunchedEffect(appMessage) {
+                                appMessage?.let { msg ->
+                                    snackbarHostState.showSnackbar(
+                                        message = msg.text,
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    viewModel.clearMessage()
+                                }
+                            }
+
+                            val onSignOut = {
+                                performFirebaseSignOut(credentialManager, scope) {
+                                    firebaseUser = null
+                                }
+                            }
+
+                            when {
+                                !profileLoaded -> {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                                currentUser == null -> {
+                                    CompleteProfileScreen(
+                                        uid = uid,
+                                        initialName = activeAuthUser.displayName.orEmpty(),
+                                        initialEmail = activeAuthUser.email.orEmpty(),
+                                        onToggleLanguage = viewModel::toggleLanguage,
+                                        onSaveProfile = { profile -> viewModel.saveUserProfile(profile) },
+                                        onSignOut = onSignOut
+                                    )
+                                }
+                                else -> {
+                                    RaktBondhuMainShell(
+                                        viewModel = viewModel,
+                                        currentUser = currentUser!!,
+                                        snackbarHostState = snackbarHostState,
+                                        onSignOut = onSignOut
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun kotlinx.coroutines.CoroutineScope.launchLanguageToggle(
+    container: AppContainer,
+    current: com.example.domain.AppLanguage
+) {
+    val next = if (current == com.example.domain.AppLanguage.BANGLA) {
+        com.example.domain.AppLanguage.ENGLISH
+    } else {
+        com.example.domain.AppLanguage.BANGLA
+    }
+    launch(kotlinx.coroutines.Dispatchers.IO) {
+        container.preferences.setLanguage(next)
+    }
+}

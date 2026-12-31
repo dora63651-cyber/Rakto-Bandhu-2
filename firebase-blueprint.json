@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered RaktBondhu user profile with RBAC role protected by Super Admin UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "bloodGroup": { "type": "string", "enum": ["A+","A-","B+","B-","AB+","AB-","O+","O-"] },
+        "district": { "type": "string" },
+        "upazila": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER","VOLUNTEER","ADMIN","SUPER_ADMIN"] }
+      },
+      "required": ["uid", "fullName", "bloodGroup", "role"]
+    },
+    "BloodDonor": {
+      "title": "BloodDonor",
+      "description": "Consent-gated blood donor directory entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "district": { "type": "string" },
+        "upazila": { "type": "string" },
+        "availability": { "type": "string" },
+        "contactConsent": { "type": "boolean" }
+      },
+      "required": ["userId", "name", "bloodGroup", "availability", "contactConsent"]
+    },
+    "BloodRequest": {
+      "title": "BloodRequest",
+      "description": "Patient blood donation request supporting multi-unit donor responses",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "hospitalName": { "type": "string" },
+        "unitsNeeded": { "type": "integer" },
+        "emergencyPriority": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["requesterId", "patientName", "bloodGroup", "hospitalName", "unitsNeeded", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "User profiles" },
+    "/blood_donors/{donorId}": { "schema": { "$ref": "#/entities/BloodDonor" }, "description": "Donor directory" },
+    "/blood_requests/{requestId}": { "schema": { "$ref": "#/entities/BloodRequest" }, "description": "Blood requests" },
+    "/donation_history/{historyId}": { "schema": "DonationHistory", "description": "Donation history records" },
+    "/volunteers/{volunteerId}": { "schema": "Volunteer", "description": "Volunteer applications and assignments" },
+    "/activities/{activityId}": { "schema": "Activity", "description": "Humanitarian activities" },
+    "/activity_registrations/{regId}": { "schema": "ActivityRegistration", "description": "Activity participant registrations" },
+    "/events/{eventId}": { "schema": "Event", "description": "Community events" },
+    "/event_registrations/{regId}": { "schema": "EventRegistration", "description": "Event participant registrations" },
+    "/notices/{noticeId}": { "schema": "Notice", "description": "Official notices" },
+    "/contributions/{contributionId}": { "schema": "Contribution", "description": "Financial transparency records" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "Notification feed" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Request coordination messages" },
+    "/admin_logs/{logId}": { "schema": "AdminLog", "description": "Immutable admin audit logs" },
+    "/app_settings/{settingKey}": { "schema": "AppSetting", "description": "System configuration" }
+  }
+}
