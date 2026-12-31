@@ -4,15 +4,19 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,8 +29,10 @@ import com.example.di.AppContainer
 import com.example.domain.LocalAppLanguage
 import com.example.domain.MainViewModel
 import com.example.navigation.RaktBondhuMainShell
+import com.example.ui.components.RaktBondhuLogo
 import com.example.ui.theme.RaktBondhuTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -35,6 +41,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val firebaseInitialized = runCatching {
+            FirebaseApp.getApps(applicationContext).isNotEmpty() ||
+                FirebaseApp.initializeApp(applicationContext) != null
+        }.getOrDefault(false)
+
+        if (!firebaseInitialized) {
+            setContent {
+                RaktBondhuTheme(darkTheme = false, isBangla = true) {
+                    FirebaseConfigMissingScreen()
+                }
+            }
+            return
+        }
+
         val container = AppContainer(applicationContext)
 
         setContent {
@@ -146,3 +166,55 @@ private fun kotlinx.coroutines.CoroutineScope.launchLanguageToggle(
         container.preferences.setLanguage(next)
     }
 }
+
+@Composable
+private fun FirebaseConfigMissingScreen() {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(24.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(24.dp)
+            ) {
+                RaktBondhuLogo(size = 72.dp)
+                Icon(
+                    imageVector = Icons.Outlined.CloudOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+                Text(
+                    text = "Firebase কনফিগারেশন পাওয়া যায়নি",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "এই APK-টি app/google-services.json ছাড়াই বিল্ড করা হয়েছে। GitHub রিপোজিটরির app/ ফোল্ডারে google-services.json ফাইলটি যোগ করে (অথবা GOOGLE_SERVICES_JSON_BASE64 Secret সেট করে) নতুন করে APK বিল্ড করুন।",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Missing app/google-services.json in APK build.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+

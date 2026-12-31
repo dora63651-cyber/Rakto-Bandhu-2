@@ -59,7 +59,8 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r' | base64 --decode > app/google-services.json
             echo "Restored app/google-services.json from GitHub Secret."
           else
-            echo "::warning::app/google-services.json not found! The APK will compile, but Google Sign-In and Firestore require adding app/google-services.json to your repo or GOOGLE_SERVICES_JSON_BASE64 secret."
+            echo "::error::app/google-services.json not found! Without it Firebase cannot initialize and the APK will not open. Upload app/google-services.json to the app/ folder in your repo or set the GOOGLE_SERVICES_JSON_BASE64 GitHub Secret."
+            exit 1
           fi
 
       - name: Make gradlew executable
