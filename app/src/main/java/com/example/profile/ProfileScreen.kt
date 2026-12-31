@@ -3,6 +3,8 @@ package com.example.profile
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -237,6 +239,89 @@ fun ProfileScreen(
 
             if (isSuperAdmin) {
                 LocalModeNoticeBanner()
+            }
+
+            // Developer Contact Card (visible to all users)
+            RaktBondhuCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(semantic.successBg)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Code,
+                            contentDescription = null,
+                            tint = semantic.success,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            tr(lang, "ডেভেলপার তথ্য", "Developer"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "MEHEDI HASAN MUNNA",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "WhatsApp: 01821453399",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = semantic.success
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton(
+                        onClick = {
+                            val waIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://wa.me/8801821453399")
+                            )
+                            runCatching { context.startActivity(waIntent) }
+                                .onFailure {
+                                    Toast.makeText(
+                                        context,
+                                        tr(lang, "WhatsApp খোলা যায়নি", "Could not open WhatsApp"),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("developer_whatsapp_btn")
+                    ) {
+                        Icon(Icons.Outlined.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr(lang, "WhatsApp করুন", "WhatsApp"))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("Developer WhatsApp", "01821453399"))
+                            Toast.makeText(
+                                context,
+                                tr(lang, "নম্বর কপি হয়েছে!", "Number copied!"),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("developer_copy_btn")
+                    ) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = tr(lang, "কপি", "Copy"), modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr(lang, "কপি", "Copy"))
+                    }
+                }
             }
 
             // UID info with one-tap copy for Super Admin setup transparency
