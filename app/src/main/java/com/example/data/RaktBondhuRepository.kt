@@ -301,6 +301,21 @@ class RaktBondhuRepository(
         }
     }
 
+    suspend fun deleteBloodRequest(actor: UserEntity, requestId: String): Result<Unit> {
+        val path = "blood_requests/$requestId"
+        return try {
+            requireUserId()
+            db.collection("blood_requests").document(requestId).delete().await()
+            logAction(actor, "DELETE_BLOOD_REQUEST", "blood_requests", requestId, "Removed blood request")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun createBloodRequest(request: BloodRequestEntity): Result<Unit> {
         val docRef = db.collection("blood_requests").document()
         return try {

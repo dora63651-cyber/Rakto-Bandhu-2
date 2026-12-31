@@ -310,13 +310,23 @@ fun RaktBondhuMainShell(
                     requests = requests,
                     donationHistory = donationHistory,
                     volunteers = volunteers,
+                    activities = activities,
+                    events = events,
+                    notices = notices,
                     contributions = contributions,
                     onBack = { navController.popBackStack() },
+                    onSetUserSuspended = viewModel::setUserSuspended,
                     onDeleteDonor = viewModel::deleteDonor,
                     onUpdateRequestStatus = viewModel::updateRequestStatus,
+                    onDeleteRequest = viewModel::deleteBloodRequest,
                     onVerifyDonation = viewModel::verifyDonation,
                     onUpdateVolunteerStatus = viewModel::updateVolunteerStatus,
+                    onAssignVolunteer = viewModel::assignVolunteer,
                     onUpdateContributionStatus = viewModel::updateContributionStatus,
+                    onSaveNotice = { n -> viewModel.saveNotice(n) },
+                    onDeleteNotice = viewModel::deleteNotice,
+                    onDeleteActivity = viewModel::deleteActivity,
+                    onDeleteEvent = viewModel::deleteEvent,
                     onSendAnnouncement = viewModel::sendAnnouncement
                 )
             }

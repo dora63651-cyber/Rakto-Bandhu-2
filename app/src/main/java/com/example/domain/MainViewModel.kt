@@ -210,6 +210,15 @@ class MainViewModel(
         }
     }
 
+    fun deleteBloodRequest(requestId: String) {
+        val actor = currentUser.value ?: return
+        viewModelScope.launch {
+            repository.deleteBloodRequest(actor, requestId)
+                .onSuccess { postSuccess("রক্তের অনুরোধ মুছে ফেলা হয়েছে", "Blood request deleted") }
+                .onFailure { postError("অনুমতি নেই", it.localizedMessage ?: "Action denied") }
+        }
+    }
+
     fun respondToRequest(response: DonorResponseEntity) {
         viewModelScope.launch {
             repository.respondToRequest(response)

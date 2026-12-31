@@ -319,22 +319,6 @@ fun AuthScreen(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = tr(
-                        lang,
-                        "টিপস: Email/Password এবং Phone OTP লগইন সক্রিয় করতে Firebase Console থেকে সংশ্লিষ্ট Authentication provider চালু করুন।",
-                        "Note: Email/Password and Phone OTP sign-in can be enabled manually in your Firebase Console."
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
         }
     }
 }

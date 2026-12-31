@@ -63,26 +63,6 @@ fun NotificationsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
-            item {
-                val semantic = LocalSemanticColors.current
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = semantic.infoBg,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = tr(
-                            lang,
-                            "রিয়েল-টাইম ক্লাউড ইন-অ্যাপ বিজ্ঞপ্তি সক্রিয়। দূরবর্তী পুশ বিজ্ঞপ্তির (FCM) জন্য Firebase Console থেকে Messaging চালু করতে হবে।",
-                            "Live cloud in-app notifications are active. Remote FCM push delivery requires enabling Messaging in Firebase Console."
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-
             if (notifications.isEmpty()) {
                 item {
                     EmptyStateCard(

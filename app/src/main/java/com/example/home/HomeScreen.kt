@@ -135,11 +135,6 @@ fun HomeScreen(
             }
         }
 
-        // Honest Local Mode notice
-        item {
-            LocalModeNoticeBanner(modifier = Modifier.padding(horizontal = 16.dp))
-        }
-
         // Emergency CTA Card
         item {
             Surface(

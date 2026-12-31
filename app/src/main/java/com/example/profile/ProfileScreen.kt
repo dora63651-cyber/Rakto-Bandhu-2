@@ -235,7 +235,9 @@ fun ProfileScreen(
                 }
             }
 
-            LocalModeNoticeBanner()
+            if (isSuperAdmin) {
+                LocalModeNoticeBanner()
+            }
 
             // UID info with one-tap copy for Super Admin setup transparency
             Surface(
@@ -254,11 +256,13 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            "Super Admin: ${SecurityConfig.SUPER_ADMIN_UID}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        if (isSuperAdmin) {
+                            Text(
+                                "Super Admin: ${SecurityConfig.SUPER_ADMIN_UID}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                     IconButton(
                         onClick = {
