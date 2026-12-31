@@ -23,7 +23,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -208,8 +210,13 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = tr(lang, "রক্তবন্ধু", "RaktBondhu"),
-                    style = MaterialTheme.typography.displayLarge,
-                    color = PureWhite
+                    style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 0.sp),
+                    color = PureWhite,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

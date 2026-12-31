@@ -90,7 +90,9 @@ fun HomeScreen(
                                     text = tr(lang, "রক্তবন্ধু", "RaktBondhu"),
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = PureWhite,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = tr(

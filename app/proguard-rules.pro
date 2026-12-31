@@ -19,3 +19,15 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# RaktBondhu Release Keep Rules (Firestore models & reflection-safe classes)
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+-keep class androidx.annotation.Keep
+-keep @androidx.annotation.Keep class * { *; }
+-keep class com.example.data.** { *; }
+-keep class com.example.domain.SecurityConfig { *; }
+-keep class com.example.domain.*Enum* { *; }
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class androidx.credentials.** { *; }
+

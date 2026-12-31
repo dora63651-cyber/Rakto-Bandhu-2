@@ -30,15 +30,15 @@ fun buildRaktBondhuTypography(isBangla: Boolean): Typography {
             fontFamily = displayFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 32.sp,
-            lineHeight = 40.sp,
-            letterSpacing = (-0.5).sp
+            lineHeight = 42.sp,
+            letterSpacing = if (isBangla) 0.sp else (-0.5).sp
         ),
         headlineMedium = TextStyle(
             fontFamily = displayFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
             lineHeight = 32.sp,
-            letterSpacing = (-0.25).sp
+            letterSpacing = if (isBangla) 0.sp else (-0.25).sp
         ),
         headlineSmall = TextStyle(
             fontFamily = displayFamily,
