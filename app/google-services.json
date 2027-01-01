@@ -1,34 +1,73 @@
 {
   "project_info": {
-    "project_number": "447398032217",
-    "firebase_url": "https://rakto-bandhu-898aa-default-rtdb.firebaseio.com",
-    "project_id": "rakto-bandhu-898aa",
-    "storage_bucket": "rakto-bandhu-898aa.firebasestorage.app"
+    "project_number": "881371969856",
+    "project_id": "gen-lang-client-0977519924",
+    "storage_bucket": "gen-lang-client-0977519924.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:447398032217:android:fe88a9570c5b92e723d248",
+        "mobilesdk_app_id": "1:881371969856:android:07f9c2e2619f272e0a62a5",
         "android_client_info": {
           "package_name": "com.mhstudio.raktobandhu"
         }
       },
       "oauth_client": [
         {
-          "client_id": "447398032217-7eiru9e3h5dl7kkr9giai34amr9hh237.apps.googleusercontent.com",
+          "client_id": "881371969856-brl5kq3dtrm4qbkrs7893cs1cekr5kp4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mhstudio.raktobandhu",
+            "certificate_hash": "c812cf2c51f33686fd23bb08e29187cf71d658e2"
+          }
+        },
+        {
+          "client_id": "881371969856-ima9ta4538pnl5a7ed5qg64kuoveopt7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mhstudio.raktobandhu",
+            "certificate_hash": "9f0280fd49715a46c4fec06f7b7a4c2b9fa75268"
+          }
+        },
+        {
+          "client_id": "881371969856-jtk29nfc4s35lq5pdpj9ahrmpl35fg3u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mhstudio.raktobandhu",
+            "certificate_hash": "7c87d461fcafdb00fa7af714cc43d0ee168ac16d"
+          }
+        },
+        {
+          "client_id": "881371969856-kjgfhddpt3613gdcjvlls4un8vrh3ll7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mhstudio.raktobandhu",
+            "certificate_hash": "425b89ef770b7d8362ae10e90d2354d3914552ec"
+          }
+        },
+        {
+          "client_id": "881371969856-stoaf2bp7qhhir8nienpgqikc3d7hl7i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mhstudio.raktobandhu",
+            "certificate_hash": "d31847aac836c833d918ddb774581b1f3046c105"
+          }
+        },
+        {
+          "client_id": "881371969856-qf3hl8g0b75k9j40qptrrfsrf7ucvmrv.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAVtCtJ9Pg6wxOr0mrzz2TqMZ-8xMujhHw"
+          "current_key": "AIzaSyDGZvqier7BpF3nLw5ICfDR1sd1URqGS-c"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "447398032217-7eiru9e3h5dl7kkr9giai34amr9hh237.apps.googleusercontent.com",
+              "client_id": "881371969856-qf3hl8g0b75k9j40qptrrfsrf7ucvmrv.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
