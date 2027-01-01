@@ -442,4 +442,34 @@ class MainViewModel(
                 .onFailure { postError("সুপার অ্যাডমিন অনুমতি প্রয়োজন", it.localizedMessage ?: "Super Admin required") }
         }
     }
+
+    fun saveDonationPaymentSettings(
+        bkashNumber: String,
+        bkashType: String,
+        nagadNumber: String,
+        nagadType: String,
+        rocketNumber: String,
+        note: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        val actor = currentUser.value ?: return
+        viewModelScope.launch {
+            repository.saveDonationPaymentSettings(
+                actor = actor,
+                bkashNumber = bkashNumber,
+                bkashType = bkashType,
+                nagadNumber = nagadNumber,
+                nagadType = nagadType,
+                rocketNumber = rocketNumber,
+                note = note
+            )
+                .onSuccess {
+                    postSuccess("অনুদানের নম্বর সংরক্ষিত হয়েছে", "Donation numbers saved")
+                    onSuccess()
+                }
+                .onFailure {
+                    postError("অ্যাডমিন অনুমতি প্রয়োজন", it.localizedMessage ?: "Admin permission required")
+                }
+        }
+    }
 }

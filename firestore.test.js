@@ -242,4 +242,76 @@ test("Blood requests, donor responses, and query-aligned contributions/notificat
     bobDb.collection("notifications").where("recipientUid", "in", ["", BOB_UID]).get()
   );
   await assertFails(bobDb.collection("notifications").get());
+
+  // Blood request: requester CANNOT accept/respond to their own request
+  await assertFails(
+    aliceDb.collection("blood_requests").doc("req_1").collection("responses").doc(ALICE_UID).set({
+      requestId: "req_1",
+      donorUserId: ALICE_UID,
+      donorName: "Alice",
+      donorBloodGroup: "O+",
+      donorPhone: "01711111111",
+      contactShared: true,
+      responseStatus: "ACCEPTED",
+      note: "",
+      respondedAt: now,
+    })
+  );
+
+  // Blood request: other non-owner user CANNOT delete Alice's request
+  await assertFails(bobDb.collection("blood_requests").doc("req_1").delete());
+
+  // Blood request: owner (Alice) CAN delete her own request
+  await assertSucceeds(aliceDb.collection("blood_requests").doc("req_1").delete());
+});
+
+test("Admin can manage donation payment settings, regular user cannot, non-donation keys remain Super Admin only", async () => {
+  const now = new Date(Date.now() - 2000);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      fullName: "Admin Alice",
+      bloodGroup: "O+",
+      role: "ADMIN",
+      isSuspended: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  // Admin can update bKash/Nagad donation payment numbers
+  await assertSucceeds(
+    adminDb.collection("app_settings").doc("donation_bkash_number").set({
+      value: "01700000000",
+      updatedByUid: ALICE_UID,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("app_settings").doc("donation_nagad_number").set({
+      value: "01800000000",
+      updatedByUid: ALICE_UID,
+      updatedAt: now,
+    })
+  );
+
+  // Admin cannot update non-donation system keys (e.g., latest_version_code)
+  await assertFails(
+    adminDb.collection("app_settings").doc("latest_version_code").set({
+      value: "2",
+      updatedByUid: ALICE_UID,
+      updatedAt: now,
+    })
+  );
+
+  // Regular user cannot update donation payment numbers
+  await assertFails(
+    bobDb.collection("app_settings").doc("donation_bkash_number").set({
+      value: "01900000000",
+      updatedByUid: BOB_UID,
+      updatedAt: now,
+    })
+  );
 });

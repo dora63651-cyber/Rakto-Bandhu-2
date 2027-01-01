@@ -334,12 +334,14 @@ fun RequestDetailScreen(
     onBack: () -> Unit,
     onRespond: (DonorResponseEntity) -> Unit,
     onUpdateStatus: (RequestStatus) -> Unit,
+    onDeleteRequest: () -> Unit = {},
     onSendMessage: (String) -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val context = LocalContext.current
     var shareContact by remember { mutableStateOf(true) }
     var msgText by remember { mutableStateOf("") }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -406,7 +408,7 @@ fun RequestDetailScreen(
                             Text(tr(lang, "কল করুন", "Call"))
                         }
                         FilledTonalButton(
-                            onClick = { openSms(context, request.contactNumber, "RaktBondhu: Regarding ${request.bloodGroup} for ${request.patientName}") },
+                            onClick = { openSms(context, request.contactNumber, "Rakto Bandhu: Regarding ${request.bloodGroup} for ${request.patientName}") },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Outlined.Sms, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -424,8 +426,8 @@ fun RequestDetailScreen(
                 }
             }
 
-            // Donor Response Actions
-            if (!status.isTerminal()) {
+            // Donor Response Actions — requester CANNOT accept/respond to their own request
+            if (!status.isTerminal() && !isOwner) {
                 item {
                     RaktBondhuCard {
                         Text(tr(lang, "রক্তদাতা হিসেবে সাড়া দিন", "Respond as a Donor"), style = MaterialTheme.typography.titleMedium)
@@ -499,10 +501,32 @@ fun RequestDetailScreen(
                 }
             }
 
+            if (!status.isTerminal() && isOwner) {
+                item {
+                    RaktBondhuCard {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Outlined.Info, contentDescription = null, tint = LocalSemanticColors.current.info)
+                            Text(
+                                tr(
+                                    lang,
+                                    "এটি আপনার নিজের রক্তের অনুরোধ। আপনি নিজে এটি গ্রহণ করতে পারবেন না — অন্য দাতারা এখানে সাড়া দেবেন।",
+                                    "This is your own blood request. You cannot accept it yourself — other donors can respond here."
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
             if (isOwner || isAdmin) {
                 item {
                     RaktBondhuCard {
-                        Text(tr(lang, "অনুরোধের অবস্থা পরিবর্তন", "Update Request Status"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr(lang, "অনুরোধ ব্যবস্থাপনা", "Manage Request"), style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -517,6 +541,18 @@ fun RequestDetailScreen(
                             ) {
                                 Text(tr(lang, "বাতিল", "Cancel"))
                             }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("delete_own_request_btn")
+                        ) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = LocalSemanticColors.current.danger)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                tr(lang, "অনুরোধটি মুছে ফেলুন", "Delete Request"),
+                                color = LocalSemanticColors.current.danger
+                            )
                         }
                     }
                 }
@@ -600,6 +636,38 @@ fun RequestDetailScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteConfirm && request != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(tr(lang, "অনুরোধটি মুছে ফেলবেন?", "Delete this blood request?")) },
+            text = {
+                Text(
+                    tr(
+                        lang,
+                        "${request.patientName} (${request.bloodGroup}) এর অনুরোধটি স্থায়ীভাবে মুছে ফেলা হবে।",
+                        "This request for ${request.patientName} (${request.bloodGroup}) will be permanently deleted."
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDeleteRequest()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalSemanticColors.current.danger)
+                ) {
+                    Text(tr(lang, "মুছে ফেলুন", "Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(tr(lang, "বাতিল", "Cancel"))
+                }
+            }
+        )
     }
 }
 

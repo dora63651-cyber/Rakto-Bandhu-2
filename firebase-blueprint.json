@@ -2,7 +2,7 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "Registered RaktBondhu user profile with RBAC role protected by Super Admin UID",
+      "description": "Registered Rakto Bandhu user profile with RBAC role protected by Super Admin UID",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },

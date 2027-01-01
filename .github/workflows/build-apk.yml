@@ -1,4 +1,4 @@
-name: Build RaktBondhu APK
+name: Build Rakto Bandhu APK & AAB
 
 on:
   push:
@@ -84,7 +84,7 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RaktBondhu-Debug-APK
+          name: Rakto-Bandhu-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
           if-no-files-found: error
@@ -101,10 +101,10 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "Release signing secrets not set; skipping signed release APK build."
+            echo "Release signing secrets not set; skipping signed release APK/AAB build."
           fi
 
-      - name: Build Signed Release APK (when secrets are configured)
+      - name: Build Signed Release APK & Play Store AAB (when secrets are configured)
         if: steps.release_secrets.outputs.available == 'true'
         shell: bash
         env:
@@ -114,14 +114,23 @@ jobs:
         run: |
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\n\r' | base64 --decode > my-upload-key.jks
           export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
           rm -f my-upload-key.jks
 
       - name: Upload Release APK artifact
         if: steps.release_secrets.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: RaktBondhu-Release-APK
+          name: Rakto-Bandhu-Release-APK
           path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload Play Store AAB artifact
+        if: steps.release_secrets.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rakto-Bandhu-PlayStore-AAB
+          path: app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
           if-no-files-found: error

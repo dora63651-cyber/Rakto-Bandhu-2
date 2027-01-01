@@ -149,19 +149,20 @@ service cloud.firestore {
          !(existing().status in ['COMPLETED','CANCELLED']) &&
          incoming().diff(existing()).affectedKeys().hasOnly(['unitsFulfilled','status','updatedAt']))
       );
-      allow delete: if isValidId(requestId) && isAdmin();
+      allow delete: if isValidId(requestId) && (isAdmin() || existing().requesterId == request.auth.uid);
 
       match /responses/{responseId} {
         allow get, list: if isSignedIn();
         allow create: if isValidId(responseId) && isSignedIn() &&
                          incoming().donorUserId == request.auth.uid &&
+                         get(/databases/$(database)/documents/blood_requests/$(requestId)).data.requesterId != request.auth.uid &&
                          incoming().responseStatus in ['ACCEPTED','DECLINED','DONATION_CONFIRMED'] &&
                          isValidTimestamp(incoming().respondedAt);
         allow update: if isValidId(responseId) && (
           isAdmin() ||
           (existing().donorUserId == request.auth.uid && incoming().donorUserId == existing().donorUserId)
         );
-        allow delete: if isValidId(responseId) && isAdmin();
+        allow delete: if isValidId(responseId) && (isAdmin() || existing().donorUserId == request.auth.uid);
       }
     }
 
@@ -288,10 +289,23 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 13. app_settings/ — Super Admin write only
+    // 13. app_settings/ — Admins can manage donation payment numbers; all other settings are Super Admin only
     match /app_settings/{settingKey} {
       allow get, list: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin();
+      allow create, update: if isSuperAdmin() || (
+        isAdmin() &&
+        settingKey in [
+          'donation_bkash_number',
+          'donation_bkash_type',
+          'donation_nagad_number',
+          'donation_nagad_type',
+          'donation_rocket_number',
+          'donation_note'
+        ] &&
+        incoming().value is string &&
+        incoming().value.size() <= 300
+      );
+      allow delete: if isSuperAdmin();
     }
   }
 }

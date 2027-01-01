@@ -43,6 +43,7 @@ fun ActivitiesHubScreen(
     eventRegistrations: List<EventRegistrationEntity>,
     notices: List<NoticeEntity>,
     contributions: List<ContributionEntity>,
+    appSettings: List<AppSettingEntity> = emptyList(),
     onSaveActivity: (ActivityEntity) -> Unit,
     onDeleteActivity: (String) -> Unit,
     onJoinActivity: (String) -> Unit,
@@ -137,6 +138,7 @@ fun ActivitiesHubScreen(
                     currentUser = currentUser,
                     isAdmin = isAdmin,
                     contributions = contributions,
+                    appSettings = appSettings,
                     onSubmit = onSubmitContribution,
                     onUpdateStatus = onUpdateContributionStatus
                 )

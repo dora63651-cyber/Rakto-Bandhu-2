@@ -216,7 +216,7 @@ fun FindDonorsContent(
             },
             dismissButton = {
                 TextButton(onClick = {
-                    openSms(context, donor.phone, "RaktBondhu: Urgent ${donor.bloodGroup} blood request.")
+                    openSms(context, donor.phone, "Rakto Bandhu: Urgent ${donor.bloodGroup} blood request.")
                     consentDonor = null
                 }) {
                     Text(tr(lang, "SMS পাঠান", "Send SMS"))

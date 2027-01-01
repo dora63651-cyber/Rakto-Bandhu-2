@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
                                         uid = uid,
                                         initialName = activeAuthUser.displayName.orEmpty(),
                                         initialEmail = activeAuthUser.email.orEmpty(),
+                                        initialPhone = activeAuthUser.phoneNumber.orEmpty(),
                                         onToggleLanguage = viewModel::toggleLanguage,
                                         onSaveProfile = { profile -> viewModel.saveUserProfile(profile) },
                                         onSignOut = onSignOut

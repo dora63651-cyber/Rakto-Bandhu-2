@@ -157,6 +157,7 @@ fun RaktBondhuMainShell(
                     events = events,
                     notices = notices,
                     volunteers = volunteers,
+                    appSettings = appSettings,
                     onToggleLanguage = viewModel::toggleLanguage,
                     onOpenEmergencyRequest = { navController.navigate(Routes.CREATE_REQUEST) },
                     onOpenFindDonors = { navController.navigate(Routes.bloodWithTab(0)) },
@@ -207,6 +208,7 @@ fun RaktBondhuMainShell(
                     eventRegistrations = eventRegs,
                     notices = notices,
                     contributions = contributions,
+                    appSettings = appSettings,
                     onSaveActivity = { viewModel.saveActivity(it) },
                     onDeleteActivity = viewModel::deleteActivity,
                     onJoinActivity = viewModel::joinActivity,
@@ -236,6 +238,7 @@ fun RaktBondhuMainShell(
                     eventRegistrations = eventRegs,
                     notices = notices,
                     contributions = contributions,
+                    appSettings = appSettings,
                     onSaveActivity = { viewModel.saveActivity(it) },
                     onDeleteActivity = viewModel::deleteActivity,
                     onJoinActivity = viewModel::joinActivity,
@@ -261,12 +264,18 @@ fun RaktBondhuMainShell(
                 )
             }
             composable(Routes.PROFILE) {
+                val myRequests = remember(requests, currentUser.uid) {
+                    requests.filter { it.requesterId == currentUser.uid }
+                }
                 ProfileScreen(
                     currentUser = currentUser,
+                    myRequests = myRequests,
                     darkMode = darkMode,
                     onToggleLanguage = viewModel::toggleLanguage,
                     onToggleDarkMode = viewModel::setDarkMode,
                     onSaveProfile = { viewModel.saveUserProfile(it) },
+                    onOpenRequestDetail = { id -> navController.navigate(Routes.requestDetail(id)) },
+                    onDeleteRequest = viewModel::deleteBloodRequest,
                     onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
                     onOpenSuperAdminPanel = { navController.navigate(Routes.SUPER_ADMIN_PANEL) },
                     onSignOut = onSignOut
@@ -299,6 +308,10 @@ fun RaktBondhuMainShell(
                     onBack = { navController.popBackStack() },
                     onRespond = viewModel::respondToRequest,
                     onUpdateStatus = { st -> viewModel.updateRequestStatus(requestId, st) },
+                    onDeleteRequest = {
+                        viewModel.deleteBloodRequest(requestId)
+                        navController.popBackStack()
+                    },
                     onSendMessage = { txt -> viewModel.sendMessage(requestId, txt) }
                 )
             }
@@ -314,6 +327,7 @@ fun RaktBondhuMainShell(
                     events = events,
                     notices = notices,
                     contributions = contributions,
+                    appSettings = appSettings,
                     onBack = { navController.popBackStack() },
                     onSetUserSuspended = viewModel::setUserSuspended,
                     onDeleteDonor = viewModel::deleteDonor,
@@ -323,6 +337,9 @@ fun RaktBondhuMainShell(
                     onUpdateVolunteerStatus = viewModel::updateVolunteerStatus,
                     onAssignVolunteer = viewModel::assignVolunteer,
                     onUpdateContributionStatus = viewModel::updateContributionStatus,
+                    onSaveDonationNumbers = { bk, bkT, ng, ngT, rk, note ->
+                        viewModel.saveDonationPaymentSettings(bk, bkT, ng, ngT, rk, note)
+                    },
                     onSaveNotice = { n -> viewModel.saveNotice(n) },
                     onDeleteNotice = viewModel::deleteNotice,
                     onDeleteActivity = viewModel::deleteActivity,

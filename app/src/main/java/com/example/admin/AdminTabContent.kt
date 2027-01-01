@@ -595,12 +595,30 @@ internal fun AdminVolunteersTab(
 @Composable
 internal fun AdminFinanceTab(
     contributions: List<ContributionEntity>,
+    appSettings: List<AppSettingEntity> = emptyList(),
+    onSaveDonationNumbers: (
+        bkashNumber: String,
+        bkashType: String,
+        nagadNumber: String,
+        nagadType: String,
+        rocketNumber: String,
+        note: String
+    ) -> Unit = { _, _, _, _, _, _ -> },
     onUpdateStatus: (String, ContributionStatus) -> Unit,
     onConfirmReject: (ContributionEntity) -> Unit
 ) {
     val lang = LocalAppLanguage.current
     val semantic = LocalSemanticColors.current
     var filter by remember { mutableStateOf("ALL") }
+    var showEditNumbersDialog by remember { mutableStateOf(false) }
+
+    val settingsMap = remember(appSettings) { appSettings.associate { it.key to it.value } }
+    val bkashNumber = settingsMap[SecurityConfig.KEY_DONATION_BKASH_NUMBER].orEmpty()
+    val bkashType = settingsMap[SecurityConfig.KEY_DONATION_BKASH_TYPE].orEmpty().ifBlank { "Personal" }
+    val nagadNumber = settingsMap[SecurityConfig.KEY_DONATION_NAGAD_NUMBER].orEmpty()
+    val nagadType = settingsMap[SecurityConfig.KEY_DONATION_NAGAD_TYPE].orEmpty().ifBlank { "Personal" }
+    val rocketNumber = settingsMap[SecurityConfig.KEY_DONATION_ROCKET_NUMBER].orEmpty()
+    val donationNote = settingsMap[SecurityConfig.KEY_DONATION_NOTE].orEmpty()
 
     val verifiedTotal = remember(contributions) { contributions.filter { it.verificationStatus == ContributionStatus.VERIFIED.name }.sumOf { it.amountBdt } }
     val pendingTotal = remember(contributions) { contributions.filter { it.verificationStatus == ContributionStatus.PENDING.name }.sumOf { it.amountBdt } }
@@ -613,6 +631,51 @@ internal fun AdminFinanceTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        item {
+            RaktBondhuCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        tr(lang, "বিকাশ / নগদ অনুদান নম্বর", "bKash / Nagad Numbers"),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Icon(Icons.Outlined.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    if (bkashNumber.isNotBlank()) "${tr(lang, "বিকাশ", "bKash")} ($bkashType): $bkashNumber"
+                    else tr(lang, "বিকাশ: যুক্ত করা হয়নি", "bKash: Not set"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    if (nagadNumber.isNotBlank()) "${tr(lang, "নগদ", "Nagad")} ($nagadType): $nagadNumber"
+                    else tr(lang, "নগদ: যুক্ত করা হয়নি", "Nagad: Not set"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (rocketNumber.isNotBlank()) {
+                    Text(
+                        "${tr(lang, "রকেট", "Rocket")}: $rocketNumber",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = { showEditNumbersDialog = true },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("admin_edit_donation_numbers_btn")
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(tr(lang, "অনুদান নম্বর যুক্ত / সম্পাদনা করুন", "Add / Edit Payment Numbers"))
+                }
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 FinanceMiniBox(tr(lang, "যাচাইকৃত", "Verified"), "৳${"%.0f".format(verifiedTotal)}", semantic.success, semantic.successBg, Modifier.weight(1f))
@@ -670,6 +733,78 @@ internal fun AdminFinanceTab(
                 }
             }
         }
+    }
+
+    if (showEditNumbersDialog) {
+        var bkash by remember { mutableStateOf(bkashNumber) }
+        var bkType by remember { mutableStateOf(bkashType) }
+        var nagad by remember { mutableStateOf(nagadNumber) }
+        var ngType by remember { mutableStateOf(nagadType) }
+        var rocket by remember { mutableStateOf(rocketNumber) }
+        var note by remember { mutableStateOf(donationNote) }
+        val accountTypes = listOf("Personal", "Agent", "Merchant")
+
+        AlertDialog(
+            onDismissRequest = { showEditNumbersDialog = false },
+            title = { Text(tr(lang, "অনুদান নম্বর সেটিংস", "Donation Payment Numbers")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = bkash,
+                        onValueChange = { bkash = it.filter { c -> c.isDigit() || c == '+' }.take(15) },
+                        label = { Text(tr(lang, "বিকাশ নম্বর", "bKash number")) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DropdownPickerField(
+                        label = tr(lang, "বিকাশ অ্যাকাউন্ট ধরন", "bKash account type"),
+                        selectedValue = bkType,
+                        options = accountTypes,
+                        onOptionSelected = { bkType = it }
+                    )
+                    OutlinedTextField(
+                        value = nagad,
+                        onValueChange = { nagad = it.filter { c -> c.isDigit() || c == '+' }.take(15) },
+                        label = { Text(tr(lang, "নগদ নম্বর", "Nagad number")) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DropdownPickerField(
+                        label = tr(lang, "নগদ অ্যাকাউন্ট ধরন", "Nagad account type"),
+                        selectedValue = ngType,
+                        options = accountTypes,
+                        onOptionSelected = { ngType = it }
+                    )
+                    OutlinedTextField(
+                        value = rocket,
+                        onValueChange = { rocket = it.filter { c -> c.isDigit() || c == '+' }.take(15) },
+                        label = { Text(tr(lang, "রকেট নম্বর (ঐচ্ছিক)", "Rocket number (optional)")) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it.take(200) },
+                        label = { Text(tr(lang, "নির্দেশনা/নোট (ঐচ্ছিক)", "Note (optional)")) },
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onSaveDonationNumbers(bkash, bkType, nagad, ngType, rocket, note)
+                    showEditNumbersDialog = false
+                }) {
+                    Text(tr(lang, "সংরক্ষণ করুন", "Save"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditNumbersDialog = false }) {
+                    Text(tr(lang, "বাতিল", "Cancel"))
+                }
+            }
+        )
     }
 }
 

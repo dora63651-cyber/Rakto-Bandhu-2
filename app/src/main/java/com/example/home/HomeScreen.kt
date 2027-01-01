@@ -18,14 +18,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.*
 import com.example.domain.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
+import com.example.utils.openUrl
 
 @Composable
 fun HomeScreen(
@@ -36,6 +39,7 @@ fun HomeScreen(
     events: List<EventEntity>,
     notices: List<NoticeEntity>,
     volunteers: List<VolunteerEntity>,
+    appSettings: List<AppSettingEntity> = emptyList(),
     onToggleLanguage: () -> Unit,
     onOpenEmergencyRequest: () -> Unit,
     onOpenFindDonors: () -> Unit,
@@ -48,6 +52,15 @@ fun HomeScreen(
     onOpenRequestDetail: (String) -> Unit
 ) {
     val lang = LocalAppLanguage.current
+    val context = LocalContext.current
+    val semantic = LocalSemanticColors.current
+    val settingsMap = appSettings.associate { it.key to it.value }
+    val latestVersionCode = settingsMap[SecurityConfig.KEY_LATEST_VERSION_CODE]?.toIntOrNull() ?: 0
+    val updateUrl = settingsMap[SecurityConfig.KEY_UPDATE_URL].orEmpty()
+    val updateMessage = settingsMap[SecurityConfig.KEY_UPDATE_MESSAGE].orEmpty()
+    val showUpdateBanner = latestVersionCode > BuildConfig.VERSION_CODE &&
+        (updateUrl.startsWith("https://") || updateUrl.startsWith("http://"))
+
     val activeRequests = requests.filter {
         val st = RequestStatus.fromNameSafe(it.status)
         !st.isTerminal()
@@ -87,7 +100,7 @@ fun HomeScreen(
                             RaktBondhuLogo(size = 46.dp)
                             Column {
                                 Text(
-                                    text = tr(lang, "রক্তবন্ধু", "RaktBondhu"),
+                                    text = tr(lang, "রক্তবন্ধু", "Rakto Bandhu"),
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = PureWhite,
                                     maxLines = 1,
@@ -130,6 +143,49 @@ fun HomeScreen(
                             label = tr(lang, "স্বেচ্ছাসেবক", "Volunteers"),
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+            }
+        }
+
+        if (showUpdateBanner) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = semantic.infoBg,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SystemUpdate,
+                            contentDescription = null,
+                            tint = semantic.info,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr(lang, "নতুন আপডেট এসেছে!", "New Update Available!"),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = updateMessage.ifBlank {
+                                    tr(lang, "সর্বশেষ ফিচার পেতে অ্যাপটি আপডেট করুন।", "Update Rakto Bandhu for the latest improvements.")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = { openUrl(context, updateUrl) },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(tr(lang, "আপডেট", "Update"))
+                        }
                     }
                 }
             }

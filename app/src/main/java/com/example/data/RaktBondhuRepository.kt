@@ -306,7 +306,9 @@ class RaktBondhuRepository(
         return try {
             requireUserId()
             db.collection("blood_requests").document(requestId).delete().await()
-            logAction(actor, "DELETE_BLOOD_REQUEST", "blood_requests", requestId, "Removed blood request")
+            if (SecurityConfig.isAdminOrAbove(UserRole.fromNameSafe(actor.role), actor.uid)) {
+                logAction(actor, "DELETE_BLOOD_REQUEST", "blood_requests", requestId, "Removed blood request")
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -892,11 +894,64 @@ class RaktBondhuRepository(
         val path = "app_settings/$key"
         return try {
             val uid = requireUserId()
-            require(SecurityConfig.isSuperAdmin(uid)) { "Super Admin UID required" }
+            val isAdminAllowed = key in SecurityConfig.ADMIN_EDITABLE_SETTING_KEYS &&
+                SecurityConfig.isAdminOrAbove(UserRole.fromNameSafe(actor.role), uid)
+            require(SecurityConfig.isSuperAdmin(uid) || isAdminAllowed) { "Admin permission required" }
             db.collection("app_settings").document(key).set(
-                mapOf("value" to value, "updatedByUid" to uid, "updatedAt" to FieldValue.serverTimestamp())
+                mapOf("value" to value.trim(), "updatedByUid" to uid, "updatedAt" to FieldValue.serverTimestamp())
             ).await()
-            logAction(actor, "UPDATE_SETTING", "app_settings", key, value)
+            logAction(actor, "UPDATE_SETTING", "app_settings", key, value.trim())
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun saveDonationPaymentSettings(
+        actor: UserEntity,
+        bkashNumber: String,
+        bkashType: String,
+        nagadNumber: String,
+        nagadType: String,
+        rocketNumber: String,
+        note: String
+    ): Result<Unit> {
+        val path = "app_settings/donation"
+        return try {
+            val uid = requireUserId()
+            require(SecurityConfig.isAdminOrAbove(UserRole.fromNameSafe(actor.role), uid)) {
+                "Admin permission required"
+            }
+            val updates = mapOf(
+                SecurityConfig.KEY_DONATION_BKASH_NUMBER to bkashNumber.trim(),
+                SecurityConfig.KEY_DONATION_BKASH_TYPE to bkashType.trim(),
+                SecurityConfig.KEY_DONATION_NAGAD_NUMBER to nagadNumber.trim(),
+                SecurityConfig.KEY_DONATION_NAGAD_TYPE to nagadType.trim(),
+                SecurityConfig.KEY_DONATION_ROCKET_NUMBER to rocketNumber.trim(),
+                SecurityConfig.KEY_DONATION_NOTE to note.trim()
+            )
+            val batch = db.batch()
+            updates.forEach { (k, v) ->
+                batch.set(
+                    db.collection("app_settings").document(k),
+                    mapOf(
+                        "value" to v,
+                        "updatedByUid" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }
+            batch.commit().await()
+            logAction(
+                actor,
+                "UPDATE_DONATION_NUMBERS",
+                "app_settings",
+                "donation",
+                "bKash=$bkashNumber, Nagad=$nagadNumber"
+            )
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

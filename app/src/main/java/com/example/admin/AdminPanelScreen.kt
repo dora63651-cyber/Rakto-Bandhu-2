@@ -37,6 +37,7 @@ fun AdminPanelScreen(
     events: List<EventEntity>,
     notices: List<NoticeEntity>,
     contributions: List<ContributionEntity>,
+    appSettings: List<AppSettingEntity> = emptyList(),
     onBack: () -> Unit,
     onSetUserSuspended: (String, Boolean) -> Unit,
     onDeleteDonor: (String) -> Unit,
@@ -46,6 +47,7 @@ fun AdminPanelScreen(
     onUpdateVolunteerStatus: (String, VolunteerStatus) -> Unit,
     onAssignVolunteer: (String, String) -> Unit,
     onUpdateContributionStatus: (String, ContributionStatus) -> Unit,
+    onSaveDonationNumbers: (String, String, String, String, String, String) -> Unit = { _, _, _, _, _, _ -> },
     onSaveNotice: (NoticeEntity) -> Unit,
     onDeleteNotice: (String) -> Unit,
     onDeleteActivity: (String) -> Unit,
@@ -180,6 +182,8 @@ fun AdminPanelScreen(
                 )
                 4 -> AdminFinanceTab(
                     contributions = contributions,
+                    appSettings = appSettings,
+                    onSaveDonationNumbers = onSaveDonationNumbers,
                     onUpdateStatus = onUpdateContributionStatus,
                     onConfirmReject = { c ->
                         confirmAction = PendingConfirmAction(

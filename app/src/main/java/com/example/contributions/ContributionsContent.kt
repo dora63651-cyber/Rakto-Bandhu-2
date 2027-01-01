@@ -1,5 +1,9 @@
 package com.example.contributions
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,17 +12,23 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.AppSettingEntity
 import com.example.data.ContributionEntity
 import com.example.data.UserEntity
 import com.example.domain.ContributionStatus
 import com.example.domain.LocalAppLanguage
+import com.example.domain.SecurityConfig
 import com.example.domain.tr
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -29,11 +39,23 @@ fun ContributionsContent(
     currentUser: UserEntity,
     isAdmin: Boolean,
     contributions: List<ContributionEntity>,
+    appSettings: List<AppSettingEntity> = emptyList(),
     onSubmit: (ContributionEntity) -> Unit,
     onUpdateStatus: (String, ContributionStatus) -> Unit
 ) {
     val lang = LocalAppLanguage.current
+    val context = LocalContext.current
+    val semantic = LocalSemanticColors.current
     var showForm by remember { mutableStateOf(false) }
+
+    val settingsMap = remember(appSettings) { appSettings.associate { it.key to it.value } }
+    val bkashNumber = settingsMap[SecurityConfig.KEY_DONATION_BKASH_NUMBER].orEmpty()
+    val bkashType = settingsMap[SecurityConfig.KEY_DONATION_BKASH_TYPE].orEmpty().ifBlank { "Personal" }
+    val nagadNumber = settingsMap[SecurityConfig.KEY_DONATION_NAGAD_NUMBER].orEmpty()
+    val nagadType = settingsMap[SecurityConfig.KEY_DONATION_NAGAD_TYPE].orEmpty().ifBlank { "Personal" }
+    val rocketNumber = settingsMap[SecurityConfig.KEY_DONATION_ROCKET_NUMBER].orEmpty()
+    val donationNote = settingsMap[SecurityConfig.KEY_DONATION_NOTE].orEmpty()
+    val hasPaymentNumbers = bkashNumber.isNotBlank() || nagadNumber.isNotBlank() || rocketNumber.isNotBlank()
 
     val verifiedTotal = remember(contributions) {
         contributions.filter { it.verificationStatus == ContributionStatus.VERIFIED.name }.sumOf { it.amountBdt }
@@ -76,6 +98,86 @@ fun ContributionsContent(
                     Icon(Icons.Outlined.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(tr(lang, "অনুদানের তথ্য জমা দিন", "Record Contribution"))
+                }
+            }
+        }
+
+        // Admin-configured Payment Numbers (bKash / Nagad / Rocket)
+        item {
+            RaktBondhuCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Outlined.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        tr(lang, "অনুদান পাঠানোর নম্বর", "Send Donation To"),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                if (!hasPaymentNumbers) {
+                    Text(
+                        tr(
+                            lang,
+                            "অ্যাডমিন এখনো বিকাশ/নগদ নম্বর যুক্ত করেননি। যুক্ত হলে এখানে দেখা যাবে।",
+                            "No bKash or Nagad number has been added by the admin yet."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (bkashNumber.isNotBlank()) {
+                            PaymentNumberRow(
+                                method = tr(lang, "বিকাশ", "bKash"),
+                                type = bkashType,
+                                number = bkashNumber,
+                                accent = MaterialTheme.colorScheme.primary,
+                                bg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                onCopy = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cb.setPrimaryClip(ClipData.newPlainText("bKash Number", bkashNumber))
+                                    Toast.makeText(context, tr(lang, "বিকাশ নম্বর কপি হয়েছে!", "bKash number copied!"), Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                        if (nagadNumber.isNotBlank()) {
+                            PaymentNumberRow(
+                                method = tr(lang, "নগদ", "Nagad"),
+                                type = nagadType,
+                                number = nagadNumber,
+                                accent = semantic.warning,
+                                bg = semantic.warningBg,
+                                onCopy = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cb.setPrimaryClip(ClipData.newPlainText("Nagad Number", nagadNumber))
+                                    Toast.makeText(context, tr(lang, "নগদ নম্বর কপি হয়েছে!", "Nagad number copied!"), Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                        if (rocketNumber.isNotBlank()) {
+                            PaymentNumberRow(
+                                method = tr(lang, "রকেট", "Rocket"),
+                                type = "Personal",
+                                number = rocketNumber,
+                                accent = semantic.info,
+                                bg = semantic.infoBg,
+                                onCopy = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cb.setPrimaryClip(ClipData.newPlainText("Rocket Number", rocketNumber))
+                                    Toast.makeText(context, tr(lang, "রকেট নম্বর কপি হয়েছে!", "Rocket number copied!"), Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                        if (donationNote.isNotBlank()) {
+                            Text(
+                                text = donationNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -189,5 +291,49 @@ fun ContributionsContent(
                 TextButton(onClick = { showForm = false }) { Text(tr(lang, "বাতিল", "Cancel")) }
             }
         )
+    }
+}
+
+@Composable
+private fun PaymentNumberRow(
+    method: String,
+    type: String,
+    number: String,
+    accent: androidx.compose.ui.graphics.Color,
+    bg: androidx.compose.ui.graphics.Color,
+    onCopy: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "$method ($type)",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = accent
+                )
+                Text(
+                    number,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            IconButton(onClick = onCopy) {
+                Icon(
+                    Icons.Outlined.ContentCopy,
+                    contentDescription = "Copy $method number",
+                    tint = accent
+                )
+            }
+        }
     }
 }

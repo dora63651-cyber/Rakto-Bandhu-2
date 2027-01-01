@@ -32,20 +32,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.BangladeshLocations
+import com.example.data.BloodRequestEntity
 import com.example.data.UserEntity
 import com.example.domain.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
+import com.example.utils.formatBrandUserId
 import com.example.utils.isValidPhone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     currentUser: UserEntity,
+    myRequests: List<BloodRequestEntity> = emptyList(),
     darkMode: Boolean,
     onToggleLanguage: () -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onSaveProfile: (UserEntity) -> Unit,
+    onOpenRequestDetail: (String) -> Unit = {},
+    onDeleteRequest: (String) -> Unit = {},
     onOpenAdminPanel: () -> Unit,
     onOpenSuperAdminPanel: () -> Unit,
     onSignOut: () -> Unit
@@ -55,6 +60,8 @@ fun ProfileScreen(
     val context = LocalContext.current
     val scroll = rememberScrollState()
     var showEditDialog by remember { mutableStateOf(false) }
+    var deleteTargetRequest by remember { mutableStateOf<BloodRequestEntity?>(null) }
+    val brandId = remember(currentUser.uid) { formatBrandUserId(currentUser.uid) }
 
     val role = UserRole.fromNameSafe(currentUser.role)
     val isAdmin = SecurityConfig.isAdminOrAbove(role, currentUser.uid)
@@ -174,6 +181,83 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                }
+            }
+
+            // My Blood Requests Section (owner can view & delete own requests)
+            RaktBondhuCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Outlined.Bloodtype, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        tr(lang, "আমার রক্তের অনুরোধ (${myRequests.size})", "My Blood Requests (${myRequests.size})"),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                if (myRequests.isEmpty()) {
+                    Text(
+                        tr(
+                            lang,
+                            "আপনি এখনো কোনো রক্তের অনুরোধ করেননি।",
+                            "You haven't posted any blood requests yet."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        myRequests.forEach { req ->
+                            val st = RequestStatus.fromNameSafe(req.status)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenRequestDetail(req.id) }
+                                    .testTag("profile_my_request_item")
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
+                                ) {
+                                    BloodGroupBadge(bloodGroup = req.bloodGroup, size = 42.dp)
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            req.patientName,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            "${req.hospitalName} • ${req.unitsFulfilled}/${req.unitsNeeded} ${tr(lang, "ব্যাগ", "units")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        StatusPill(
+                                            label = st.label(lang.isBangla),
+                                            textColor = if (st == RequestStatus.COMPLETED) semantic.success else semantic.warning,
+                                            backgroundColor = if (st == RequestStatus.COMPLETED) semantic.successBg else semantic.warningBg
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { deleteTargetRequest = req },
+                                        modifier = Modifier.testTag("profile_delete_request_btn")
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = tr(lang, "অনুরোধ মুছুন", "Delete request"),
+                                            tint = semantic.danger
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -324,7 +408,7 @@ fun ProfileScreen(
                 }
             }
 
-            // UID info with one-tap copy for Super Admin setup transparency
+            // Branded short ID with one-tap copy (full UID visible only to Super Admin)
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
@@ -335,27 +419,31 @@ fun ProfileScreen(
                     modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(tr(lang, "অ্যাকাউন্ট নিরাপত্তা তথ্য", "Account Security Info"), style = MaterialTheme.typography.labelLarge)
+                        Text(tr(lang, "রক্তবন্ধু আইডি", "Rakto Bandhu ID"), style = MaterialTheme.typography.labelLarge)
                         Text(
-                            "UID: ${currentUser.uid}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            brandId,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.primary
                         )
                         if (isSuperAdmin) {
                             Text(
-                                "Super Admin: ${SecurityConfig.SUPER_ADMIN_UID}",
+                                "Firebase UID: ${currentUser.uid}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     IconButton(
                         onClick = {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cb.setPrimaryClip(ClipData.newPlainText("RaktBondhu UID", currentUser.uid))
+                            val clipText = if (isSuperAdmin) currentUser.uid else brandId
+                            cb.setPrimaryClip(ClipData.newPlainText("Rakto Bandhu ID", clipText))
                             Toast.makeText(
                                 context,
-                                tr(lang, "UID কপি হয়েছে!", "UID copied!"),
+                                tr(lang, "আইডি কপি হয়েছে!", "ID copied!"),
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
@@ -363,7 +451,7 @@ fun ProfileScreen(
                     ) {
                         Icon(
                             Icons.Outlined.ContentCopy,
-                            contentDescription = tr(lang, "UID কপি করুন", "Copy UID"),
+                            contentDescription = tr(lang, "আইডি কপি করুন", "Copy ID"),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -471,6 +559,38 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) { Text(tr(lang, "বাতিল", "Cancel")) }
+            }
+        )
+    }
+
+    deleteTargetRequest?.let { req ->
+        AlertDialog(
+            onDismissRequest = { deleteTargetRequest = null },
+            title = { Text(tr(lang, "অনুরোধটি মুছে ফেলবেন?", "Delete this blood request?")) },
+            text = {
+                Text(
+                    tr(
+                        lang,
+                        "${req.patientName} (${req.bloodGroup}) • ${req.hospitalName} এর আবেদনটি স্থায়ীভাবে মুছে ফেলা হবে।",
+                        "This request for ${req.patientName} (${req.bloodGroup}) at ${req.hospitalName} will be permanently removed."
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteRequest(req.id)
+                        deleteTargetRequest = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = semantic.danger)
+                ) {
+                    Text(tr(lang, "মুছে ফেলুন", "Delete"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTargetRequest = null }) {
+                    Text(tr(lang, "বাতিল", "Cancel"))
+                }
             }
         )
     }

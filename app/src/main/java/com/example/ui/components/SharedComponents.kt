@@ -38,7 +38,7 @@ fun RaktBondhuLogo(
 ) {
     Image(
         painter = painterResource(id = R.drawable.raktbondhu_logo),
-        contentDescription = "RaktBondhu logo",
+        contentDescription = "Rakto Bandhu logo",
         contentScale = ContentScale.Crop,
         modifier = modifier
             .size(size)

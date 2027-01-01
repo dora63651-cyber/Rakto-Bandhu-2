@@ -38,6 +38,7 @@ import com.example.domain.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.utils.findActivity
+import com.example.utils.formatBrandUserId
 import com.example.utils.isValidEmailOrBlank
 import com.example.utils.isValidPhone
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -214,7 +215,7 @@ fun AuthScreen(
                 RaktBondhuLogo(size = 86.dp)
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = tr(lang, "রক্তবন্ধু", "RaktBondhu"),
+                    text = tr(lang, "রক্তবন্ধু", "Rakto Bandhu"),
                     style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 0.sp),
                     color = PureWhite,
                     textAlign = TextAlign.Center,
@@ -251,8 +252,8 @@ fun AuthScreen(
                 Text(
                     text = tr(
                         lang,
-                        "রক্তদাতা খোঁজা, জরুরি অনুরোধ প্রকাশ, স্বেচ্ছাসেবক কার্যক্রম ও রিয়েল-টাইম ক্লাউড সিঙ্কের জন্য আপনার Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
-                        "Sign in with your Google account to connect with donors, post blood requests, and sync safely with Cloud Firestore."
+                        "রক্তদাতা খোঁজা, জরুরি অনুরোধ প্রকাশ ও স্বেচ্ছাসেবক কার্যক্রমে যুক্ত হতে আপনার Google অ্যাকাউন্ট অথবা মোবাইল নম্বর দিয়ে সাইন ইন করুন।",
+                        "Sign in with your Google account or mobile number to connect with donors and post blood requests."
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -309,6 +310,29 @@ fun AuthScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(
+                        text = tr(lang, "অথবা ফোন নম্বর দিয়ে", "or with phone number"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+
+                PhoneAuthSection(
+                    isBusy = isLoading,
+                    onBusyChange = { isLoading = it },
+                    onAuthSuccess = onAuthSuccess,
+                    onAuthError = { authError = it }
+                )
+
                 if (authError != null) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
@@ -340,13 +364,14 @@ fun CompleteProfileScreen(
     uid: String,
     initialName: String,
     initialEmail: String,
+    initialPhone: String = "",
     onToggleLanguage: () -> Unit,
     onSaveProfile: (UserEntity) -> Unit,
     onSignOut: () -> Unit
 ) {
     val lang = LocalAppLanguage.current
     var fullName by remember { mutableStateOf(initialName) }
-    var phone by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf(initialPhone) }
     var email by remember { mutableStateOf(initialEmail) }
     var bloodGroup by remember { mutableStateOf(BloodGroup.O_POS.code) }
     var district by remember { mutableStateOf(BangladeshLocations.districts.first()) }
@@ -380,14 +405,18 @@ fun CompleteProfileScreen(
             Text(
                 tr(
                     lang,
-                    "আপনার Google অ্যাকাউন্ট সফলভাবে যুক্ত হয়েছে। রক্তদান সেবা শুরু করতে নিচের তথ্যগুলো দিন।",
-                    "Your Google account is connected. Complete your donor profile to get started."
+                    "আপনার অ্যাকাউন্ট সফলভাবে যুক্ত হয়েছে। রক্তদান সেবা শুরু করতে নিচের তথ্যগুলো দিন।",
+                    "Your account is connected. Complete your profile to get started."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text("UID: $uid", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "${tr(lang, "রক্তবন্ধু আইডি", "Rakto Bandhu ID")}: ${formatBrandUserId(uid)}",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(modifier = Modifier.height(14.dp))
 
             OutlinedTextField(value = fullName, onValueChange = { fullName = it; errorMsg = null }, label = { Text(tr(lang, "পূর্ণ নাম *", "Full name *")) }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
