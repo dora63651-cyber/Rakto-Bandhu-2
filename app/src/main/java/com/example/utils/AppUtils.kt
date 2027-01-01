@@ -108,3 +108,38 @@ fun openUrl(context: Context, url: String): Boolean {
         true
     }.getOrDefault(false)
 }
+
+/**
+ * Returns the uppercase colon-separated SHA-1 fingerprint of the currently installed APK
+ * signing certificate (public metadata). Useful for diagnosing Firebase OAuth / Google Sign-In
+ * fingerprint mismatches on physical devices.
+ */
+@Suppress("DEPRECATION")
+fun getAppSigningSha1(context: Context): String? {
+    return runCatching {
+        val pm = context.packageManager
+        val certBytes = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            val signingInfo = info.signingInfo ?: return null
+            val sigs = if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo.signingCertificateHistory
+            }
+            sigs.firstOrNull()?.toByteArray()
+        } else {
+            val info = pm.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_SIGNATURES
+            )
+            info.signatures?.firstOrNull()?.toByteArray()
+        } ?: return null
+
+        val digest = java.security.MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    }.getOrNull()
+}
+

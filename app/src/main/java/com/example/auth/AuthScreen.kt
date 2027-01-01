@@ -1,7 +1,10 @@
 package com.example.auth
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bloodtype
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -31,6 +35,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.data.BangladeshLocations
 import com.example.data.UserEntity
@@ -39,6 +45,7 @@ import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.utils.findActivity
 import com.example.utils.formatBrandUserId
+import com.example.utils.getAppSigningSha1
 import com.example.utils.isValidEmailOrBlank
 import com.example.utils.isValidPhone
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -136,13 +143,34 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected credential type")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val rawMsg = e.message.orEmpty()
+            val isConfigError = rawMsg.contains("28444") ||
+                rawMsg.contains("developer console", ignoreCase = true) ||
+                rawMsg.contains("reauth", ignoreCase = true) ||
+                rawMsg.contains("misconfig", ignoreCase = true) ||
+                rawMsg.contains("client id", ignoreCase = true) ||
+                rawMsg.contains("10:") ||
+                rawMsg.contains("16:")
+            if (isConfigError) {
+                Log.e("Auth", "Google Sign-In config/SHA-1 error disguised as cancel: $rawMsg", e)
+                onAuthError("Google লগইন কনফিগারেশন/SHA-1 মিলছে না: $rawMsg")
+            } else {
+                Log.w("Auth", "Google Sign-In flow cancelled or dismissed: $rawMsg", e)
+                onAuthCancelled()
+            }
+        } catch (e: NoCredentialException) {
+            Log.e("Auth", "No Google credential available", e)
+            onAuthError(
+                "কোনো Google অ্যাকাউন্ট পাওয়া যায়নি বা SHA-1 Firebase-এ যোগ করা হয়নি। (${e.message.orEmpty()})"
+            )
+        } catch (e: GetCredentialException) {
+            Log.e("Auth", "Google Sign-In credential error: ${e.type} - ${e.message}", e)
+            onAuthError("Google সাইন ইন ব্যর্থ (${e.javaClass.simpleName}): ${e.localizedMessage ?: e.message.orEmpty()}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            onAuthError("Google সাইন ইন ব্যর্থ: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
     }
 }
@@ -178,6 +206,12 @@ fun AuthScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
+    var showGoogleDiag by remember { mutableStateOf(false) }
+    val appSha1 = remember(context) { getAppSigningSha1(context) }
+    val activeProjectId = remember {
+        runCatching { com.google.firebase.FirebaseApp.getInstance().options.projectId.orEmpty() }
+            .getOrDefault("")
+    }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -269,17 +303,20 @@ fun AuthScreen(
                 Button(
                     onClick = {
                         authError = null
+                        showGoogleDiag = false
                         isLoading = true
                         onGoogleSignInClicked(
                             context = context,
                             credentialManager = credentialManager,
                             onAuthSuccess = {
                                 isLoading = false
+                                showGoogleDiag = false
                                 onAuthSuccess()
                             },
                             onAuthError = { msg ->
                                 isLoading = false
                                 authError = msg
+                                showGoogleDiag = true
                             },
                             scope = scope,
                             onAuthCancelled = {
@@ -340,6 +377,64 @@ fun AuthScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
+                }
+
+                if (showGoogleDiag && (!appSha1.isNullOrBlank() || activeProjectId.isNotBlank())) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Text(
+                                text = tr(
+                                    lang,
+                                    "Firebase মিলিয়ে দেখুন (লগইন না হলে):",
+                                    "Check Firebase config (if sign-in fails):"
+                                ),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            if (activeProjectId.isNotBlank()) {
+                                Text(
+                                    text = "Project ID: $activeProjectId",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                            if (!appSha1.isNullOrBlank()) {
+                                Text(
+                                    text = "App SHA-1: $appSha1",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cb.setPrimaryClip(ClipData.newPlainText("App SHA-1", appSha1))
+                                        Toast.makeText(
+                                            context,
+                                            tr(lang, "SHA-1 কপি হয়েছে", "SHA-1 copied"),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    modifier = Modifier.testTag("copy_app_sha1_button")
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ContentCopy,
+                                        contentDescription = tr(lang, "SHA-1 কপি করুন", "Copy SHA-1"),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(tr(lang, "SHA-1 কপি করুন", "Copy SHA-1"))
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
