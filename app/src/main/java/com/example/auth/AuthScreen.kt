@@ -286,8 +286,8 @@ fun AuthScreen(
                 Text(
                     text = tr(
                         lang,
-                        "রক্তদাতা খোঁজা, জরুরি অনুরোধ প্রকাশ ও স্বেচ্ছাসেবক কার্যক্রমে যুক্ত হতে আপনার Google অ্যাকাউন্ট অথবা মোবাইল নম্বর দিয়ে সাইন ইন করুন।",
-                        "Sign in with your Google account or mobile number to connect with donors and post blood requests."
+                        "রক্তদাতা খোঁজা, জরুরি অনুরোধ প্রকাশ ও স্বেচ্ছাসেবক কার্যক্রমে যুক্ত হতে আপনার Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+                        "Sign in with your Google account to connect with donors and post blood requests."
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -346,29 +346,6 @@ fun AuthScreen(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(
-                        text = tr(lang, "অথবা ফোন নম্বর দিয়ে", "or with phone number"),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-
-                PhoneAuthSection(
-                    isBusy = isLoading,
-                    onBusyChange = { isLoading = it },
-                    onAuthSuccess = onAuthSuccess,
-                    onAuthError = { authError = it }
-                )
 
                 if (authError != null) {
                     Spacer(modifier = Modifier.height(10.dp))

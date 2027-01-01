@@ -76,27 +76,6 @@ fun formatBrandUserId(uid: String): String {
     return "RB-${clean.take(6).padEnd(6, '0')}"
 }
 
-/**
- * Normalizes a Bangladesh mobile number (e.g., 017XXXXXXXX or +88017XXXXXXXX)
- * into strict E.164 format (+8801XXXXXXXXX) required by Firebase Phone Auth.
- * Returns null if the number does not look valid.
- */
-fun normalizePhoneToE164(raw: String): String? {
-    val trimmed = raw.trim().replace(" ", "").replace("-", "")
-    if (trimmed.startsWith("+")) {
-        val digits = trimmed.drop(1).filter { it.isDigit() }
-        return if (digits.length in 10..15) "+$digits" else null
-    }
-    val digits = trimmed.filter { it.isDigit() }
-    return when {
-        digits.length == 11 && digits.startsWith("01") -> "+88$digits"
-        digits.length == 13 && digits.startsWith("8801") -> "+$digits"
-        digits.length == 10 && digits.startsWith("1") -> "+880$digits"
-        digits.length in 10..15 -> "+$digits"
-        else -> null
-    }
-}
-
 fun openUrl(context: Context, url: String): Boolean {
     val trimmed = url.trim()
     if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) return false
